@@ -949,6 +949,53 @@
     margin-top: 20px;
   }
 
+  /* Saved invoices list */
+  .invoice-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    background: #fafbfc;
+    transition: all 0.2s;
+  }
+
+  .invoice-row:hover {
+    border-color: var(--primary-light);
+    background: #f8f7ff;
+  }
+
+  .invoice-row-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .invoice-row-info .inv-num {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .invoice-row-info .inv-meta {
+    font-size: 11px;
+    color: var(--text-light);
+  }
+
+  .invoice-row-total {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  .invoices-empty {
+    text-align: center;
+    color: var(--text-light);
+    padding: 32px 0;
+    font-size: 13px;
+  }
+
   /* Notification */
   .notification {
     position: fixed;
@@ -1098,6 +1145,8 @@
   </div>
   <div class="header-actions">
     <button class="btn btn-outline-white" onclick="resetInvoice()">🔄 Reset</button>
+    <button class="btn btn-outline-white" onclick="openInvoicesModal()">📂 Load</button>
+    <button class="btn btn-white" onclick="saveInvoice()">💾 Save</button>
     <button class="btn btn-white" onclick="printInvoice()">🖨️ Print</button>
     <button class="btn btn-white" onclick="downloadPDF()">📥 Download PDF</button>
   </div>
@@ -1419,10 +1468,278 @@ San Francisco, CA 94102</textarea>
   </main>
 </div>
 
+<!-- Saved Invoices Modal -->
+<div class="modal-overlay" id="invoicesModal" onclick="if(event.target===this)closeInvoicesModal()">
+  <div class="modal" style="max-width:640px">
+    <h3>📂 Saved Invoices</h3>
+    <div id="invoicesList" style="max-height:420px;overflow-y:auto">
+      <!-- Populated by JS -->
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary btn-sm" onclick="closeInvoicesModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- Notification -->
 <div class="notification" id="notification"></div>
 
+<!-- Firebase SDK (Cloud Firestore) -->
+<script src="https://www.gstatic.com/firebasejs/12.0.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore-compat.js"></script>
+
 <script>
+// ==================== FIREBASE CONFIG ====================
+// Replace these values with your own Firebase project config:
+// Firebase Console -> Project Settings -> General -> Your apps -> Web app
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// ==================== DATABASE LAYER ====================
+// Uses Cloud Firestore when configured; falls back to localStorage otherwise.
+let db = null;
+let dbAvailable = false;
+let currentInvoiceId = null;
+const LOCAL_INVOICES_KEY = 'invoiceGenInvoices';
+
+function initFirebase() {
+  try {
+    if (typeof firebase === 'undefined' || firebaseConfig.apiKey.indexOf('YOUR_') === 0) {
+      dbAvailable = false;
+      return;
+    }
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    dbAvailable = true;
+  } catch (e) {
+    dbAvailable = false;
+    console.warn('Firebase init failed, falling back to localStorage:', e);
+  }
+}
+
+function getLocalInvoices() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_INVOICES_KEY)) || [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function collectInvoiceData() {
+  const cur = document.getElementById('currency').value;
+  const checked = services.filter(s => s.checked);
+  let subtotal = 0;
+  checked.forEach(s => { subtotal += s.price; });
+  const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+  const total = subtotal * (1 + taxRate / 100);
+
+  const logoImg = document.querySelector('#logoPreview img');
+
+  return {
+    invoiceNumber: document.getElementById('invoiceNumber').value,
+    invoiceDate: document.getElementById('invoiceDate').value,
+    dueDate: document.getElementById('dueDate').value,
+    currency: cur,
+    taxRate: taxRate,
+    notes: document.getElementById('invoiceNotes').value,
+    companyName: document.getElementById('companyName').value,
+    companyTagline: document.getElementById('companyTagline').value,
+    companyAddress: document.getElementById('companyAddress').value,
+    companyEmail: document.getElementById('companyEmail').value,
+    companyPhone: document.getElementById('companyPhone').value,
+    companyWebsite: document.getElementById('companyWebsite').value,
+    clientName: document.getElementById('clientName').value,
+    clientCompany: document.getElementById('clientCompany').value,
+    clientAddress: document.getElementById('clientAddress').value,
+    clientEmail: document.getElementById('clientEmail').value,
+    clientPhone: document.getElementById('clientPhone').value,
+    signerName1: document.getElementById('signerName1').value,
+    signerTitle1: document.getElementById('signerTitle1').value,
+    signerName2: document.getElementById('signerName2').value,
+    signerTitle2: document.getElementById('signerTitle2').value,
+    themePrimary: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
+    themeDark: getComputedStyle(document.documentElement).getPropertyValue('--primary-dark').trim(),
+    logo: logoImg ? logoImg.src : null,
+    services: services,
+    bundles: bundles,
+    selectedBundle: selectedBundle,
+    signature1: document.getElementById('signatureCanvas1').toDataURL(),
+    signature2: document.getElementById('signatureCanvas2').toDataURL(),
+    total: total,
+    updatedAt: Date.now()
+  };
+}
+
+async function saveInvoice() {
+  const data = collectInvoiceData();
+  if (!data.id) data.id = currentInvoiceId || ('inv_' + Date.now());
+  currentInvoiceId = data.id;
+
+  try {
+    if (dbAvailable) {
+      await db.collection('invoices').doc(data.id).set(data);
+      showNotification('Invoice saved to cloud! ☁️', 'success');
+    } else {
+      const list = getLocalInvoices();
+      const idx = list.findIndex(i => i.id === data.id);
+      if (idx >= 0) list[idx] = data; else list.unshift(data);
+      localStorage.setItem(LOCAL_INVOICES_KEY, JSON.stringify(list));
+      showNotification('Invoice saved locally (Firebase not configured yet)', 'success');
+    }
+  } catch (e) {
+    showNotification('Save failed: ' + e.message);
+  }
+}
+
+async function fetchInvoices() {
+  if (dbAvailable) {
+    const snap = await db.collection('invoices').orderBy('updatedAt', 'desc').limit(50).get();
+    return snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  }
+  return getLocalInvoices();
+}
+
+async function openInvoicesModal() {
+  document.getElementById('invoicesModal').classList.add('show');
+  const listEl = document.getElementById('invoicesList');
+  listEl.innerHTML = '<div class="invoices-empty">Loading…</div>';
+
+  try {
+    const invoices = await fetchInvoices();
+    if (invoices.length === 0) {
+      listEl.innerHTML = '<div class="invoices-empty">No saved invoices yet. Click 💾 Save to store one.</div>';
+      return;
+    }
+    listEl.innerHTML = invoices.map(inv => `
+      <div class="invoice-row">
+        <div class="invoice-row-info">
+          <div class="inv-num">${inv.invoiceNumber || 'Untitled'}</div>
+          <div class="inv-meta">${inv.clientName || ''} ${inv.clientCompany ? '· ' + inv.clientCompany : ''} · ${inv.invoiceDate || ''}</div>
+        </div>
+        <div class="invoice-row-total">${inv.currency || '$'}${(inv.total || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
+        <button class="btn btn-primary btn-sm" onclick="loadInvoiceById('${inv.id}')">Load</button>
+        <button class="btn btn-sm" style="background:var(--danger);color:white" onclick="deleteInvoiceById('${inv.id}')">✕</button>
+      </div>
+    `).join('');
+  } catch (e) {
+    listEl.innerHTML = '<div class="invoices-empty">Could not load invoices: ' + e.message + '</div>';
+  }
+}
+
+function closeInvoicesModal() {
+  document.getElementById('invoicesModal').classList.remove('show');
+}
+
+async function loadInvoiceById(id) {
+  try {
+    let data = null;
+    if (dbAvailable) {
+      const snap = await db.collection('invoices').doc(id).get();
+      if (snap.exists) data = Object.assign({ id: snap.id }, snap.data());
+    } else {
+      data = getLocalInvoices().find(i => i.id === id) || null;
+    }
+    if (!data) {
+      showNotification('Invoice not found');
+      return;
+    }
+    applyInvoiceData(data);
+    closeInvoicesModal();
+    showNotification('Invoice loaded: ' + (data.invoiceNumber || ''), 'success');
+  } catch (e) {
+    showNotification('Load failed: ' + e.message);
+  }
+}
+
+async function deleteInvoiceById(id) {
+  try {
+    if (dbAvailable) {
+      await db.collection('invoices').doc(id).delete();
+    } else {
+      const list = getLocalInvoices().filter(i => i.id !== id);
+      localStorage.setItem(LOCAL_INVOICES_KEY, JSON.stringify(list));
+    }
+    if (currentInvoiceId === id) currentInvoiceId = null;
+    openInvoicesModal();
+    showNotification('Invoice deleted', 'success');
+  } catch (e) {
+    showNotification('Delete failed: ' + e.message);
+  }
+}
+
+function applyInvoiceData(data) {
+  const fields = {
+    companyName: data.companyName, companyTagline: data.companyTagline,
+    companyAddress: data.companyAddress, companyEmail: data.companyEmail,
+    companyPhone: data.companyPhone, companyWebsite: data.companyWebsite,
+    clientName: data.clientName, clientCompany: data.clientCompany,
+    clientAddress: data.clientAddress, clientEmail: data.clientEmail,
+    clientPhone: data.clientPhone, invoiceNumber: data.invoiceNumber,
+    invoiceDate: data.invoiceDate, dueDate: data.dueDate,
+    taxRate: data.taxRate, invoiceNotes: data.notes,
+    signerName1: data.signerName1, signerTitle1: data.signerTitle1,
+    signerName2: data.signerName2, signerTitle2: data.signerTitle2
+  };
+  Object.keys(fields).forEach(id => {
+    const el = document.getElementById(id);
+    if (el && fields[id] !== undefined && fields[id] !== null) el.value = fields[id];
+  });
+  if (data.currency) document.getElementById('currency').value = data.currency;
+
+  if (Array.isArray(data.services) && data.services.length) services = data.services;
+  if (Array.isArray(data.bundles) && data.bundles.length) bundles = data.bundles;
+  selectedBundle = data.selectedBundle !== undefined ? data.selectedBundle : null;
+
+  if (data.themePrimary) {
+    document.documentElement.style.setProperty('--primary', data.themePrimary);
+    document.documentElement.style.setProperty('--primary-dark', data.themeDark || data.themePrimary);
+    document.querySelectorAll('.color-swatch').forEach(s => {
+      s.classList.toggle('active', s.style.background && rgbToHex(s.style.background) === data.themePrimary.toLowerCase());
+    });
+  }
+
+  const logoPreview = document.getElementById('logoPreview');
+  if (data.logo) {
+    logoPreview.innerHTML = `<img src="${data.logo}" alt="Logo">`;
+  } else {
+    logoPreview.innerHTML = '<div class="logo-placeholder"><span>📁</span>Upload Logo</div>';
+  }
+
+  renderServices();
+  renderBundles();
+  drawSignatureFromDataUrl(1, data.signature1);
+  drawSignatureFromDataUrl(2, data.signature2);
+  currentInvoiceId = data.id || null;
+  updatePreview();
+}
+
+function rgbToHex(rgb) {
+  const m = rgb.match(/\d+/g);
+  if (!m) return rgb;
+  return '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
+}
+
+function drawSignatureFromDataUrl(id, dataUrl) {
+  if (!dataUrl) return;
+  const img = new Image();
+  img.onload = function() {
+    const canvas = document.getElementById(`signatureCanvas${id}`);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const scale = Math.min(canvas.width / img.width, canvas.height / img.height);
+    const w = img.width * scale;
+    const h = img.height * scale;
+    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+  };
+  img.src = dataUrl;
+}
+
 // ==================== DATA ====================
 let services = [
   { id: 1, name: 'Web Design', desc: 'Custom responsive website design', price: 1500, checked: true },
@@ -1451,6 +1768,8 @@ let currentZoom = 100;
 
 // ==================== INITIALIZATION ====================
 function init() {
+  initFirebase();
+
   const today = new Date();
   const due = new Date(today);
   due.setDate(due.getDate() + 30);
