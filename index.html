@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InvoiceGen Pro — Invoice Generator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700&display=swap');
+
+  :root {
+    --primary: #4f46e5;
+    --primary-light: #818cf8;
+    --primary-dark: #3730a3;
+    --accent: #06b6d4;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-light: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --shadow-lg: 0 12px 48px rgba(0,0,0,0.12);
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .app-header {
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--accent) 100%);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(79,70,229,0.3);
+  }
+
+  .app-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+  }
+
+  .app-logo-icon {
+    width: 42px;
+    height: 42px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .app-logo h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .app-logo span {
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    font-size: 12px;
+    opacity: 0.8;
+    display: block;
+    margin-top: -4px;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-white {
+    background: white;
+    color: var(--primary);
+  }
+
+  .btn-white:hover {
+    background: #f0f0ff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  }
+
+  .btn-outline-white {
+    background: transparent;
+    color: white;
+    border: 2px solid rgba(255,255,255,0.4);
+  }
+
+  .btn-outline-white:hover {
+    background: rgba(255,255,255,0.15);
+    border-color: white;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(79,70,229,0.4);
+  }
+
+  .btn-success {
+    background: var(--success);
+    color: white;
+  }
+
+  .btn-success:hover {
+    background: #059669;
+    transform: translateY(-2px);
+  }
+
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), var(--primary));
+    color: white;
+  }
+
+  .btn-sm {
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+
+  .btn-lg {
+    padding: 14px 28px;
+    font-size: 16px;
+  }
+
+  /* Main Layout */
+  .main-container {
+    display: flex;
+    min-height: calc(100vh - 74px);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 380px;
+    min-width: 380px;
+    background: white;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    max-height: calc(100vh - 74px);
+    position: sticky;
+    top: 74px;
+  }
+
+  .sidebar-section {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-light);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .form-group {
+    margin-bottom: 14px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    transition: all 0.3s;
+    background: #fafbfc;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    background: white;
+    box-shadow: 0 0 0 4px rgba(79,70,229,0.1);
+  }
+
+  .form-group textarea {
+    resize: vertical;
+    min-height: 60px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Logo Upload */
+  .logo-upload {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-preview {
+    width: 70px;
+    height: 70px;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    overflow: hidden;
+    background: #fafbfc;
+    flex-shrink: 0;
+  }
+
+  .logo-preview:hover {
+    border-color: var(--primary);
+    background: #f0f0ff;
+  }
+
+  .logo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 5px;
+  }
+
+  .logo-placeholder {
+    text-align: center;
+    color: var(--text-light);
+    font-size: 10px;
+  }
+
+  .logo-placeholder span {
+    font-size: 24px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* Color Picker */
+  .color-options {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: all 0.3s;
+  }
+
+  .color-swatch:hover,
+  .color-swatch.active {
+    border-color: var(--text);
+    transform: scale(1.15);
+  }
+
+  /* Services Checkboxes */
+  .services-grid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .service-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: #fafbfc;
+  }
+
+  .service-item:hover {
+    border-color: var(--primary-light);
+    background: #f8f7ff;
+  }
+
+  .service-item.checked {
+    border-color: var(--primary);
+    background: linear-gradient(135deg, #f0f0ff, #e8e5ff);
+  }
+
+  .service-checkbox {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: transparent;
+  }
+
+  .service-item.checked .service-checkbox {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+  }
+
+  .service-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .service-name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .service-desc {
+    font-size: 11px;
+    color: var(--text-light);
+  }
+
+  .service-price {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  .add-service-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .add-service-row input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .add-service-row input:focus {
+    outline: none;
+    border-color: var(--primary-light);
+  }
+
+  /* Package Bundles */
+  .bundle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .bundle-card {
+    padding: 14px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    background: #fafbfc;
+  }
+
+  .bundle-card:hover {
+    border-color: var(--primary-light);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .bundle-card.selected {
+    border-color: var(--primary);
+    background: linear-gradient(135deg, #f0f0ff, #e8e5ff);
+  }
+
+  .bundle-card.popular {
+    border-color: var(--warning);
+  }
+
+  .bundle-card.popular::before {
+    content: '★ Popular';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: var(--warning);
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .bundle-card.popular {
+    padding-top: 28px;
+  }
+
+  .bundle-emoji {
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+
+  .bundle-name {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+
+  .bundle-desc {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+  }
+
+  .bundle-price {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+
+  .bundle-price small {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--text-light);
+  }
+
+  .bundle-features {
+    font-size: 10px;
+    color: var(--text-light);
+    margin-top: 6px;
+    text-align: left;
+  }
+
+  .bundle-features div {
+    padding: 2px 0;
+  }
+
+  /* Invoice Preview Area */
+  .preview-area {
+    flex: 1;
+    padding: 32px;
+    overflow-y: auto;
+    background: #eef1f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .invoice-paper {
+    background: white;
+    width: 100%;
+    max-width: 800px;
+    min-height: 1000px;
+    box-shadow: var(--shadow-lg);
+    border-radius: 4px;
+    padding: 48px;
+    position: relative;
+  }
+
+  .invoice-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 3px solid var(--primary);
+  }
+
+  .invoice-company {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .invoice-logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: white;
+    overflow: hidden;
+  }
+
+  .invoice-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+  }
+
+  .invoice-company-info h2 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .invoice-company-info p {
+    font-size: 11px;
+    color: var(--text-light);
+    max-width: 250px;
+  }
+
+  .invoice-title {
+    text-align: right;
+  }
+
+  .invoice-title h1 {
+    font-size: 36px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .invoice-title p {
+    font-size: 12px;
+    color: var(--text-light);
+  }
+
+  .invoice-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+
+  .invoice-meta-box h4 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-light);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .invoice-meta-box p {
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  .invoice-meta-box .client-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .invoice-details-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 10px;
+  }
+
+  .invoice-detail-item label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-light);
+    font-weight: 600;
+  }
+
+  .invoice-detail-item p {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Invoice Table */
+  .invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 24px;
+  }
+
+  .invoice-table thead th {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    padding: 12px 16px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .invoice-table thead th:first-child {
+    border-radius: 8px 0 0 0;
+  }
+
+  .invoice-table thead th:last-child {
+    border-radius: 0 8px 0 0;
+    text-align: right;
+  }
+
+  .invoice-table tbody td {
+    padding: 12px 16px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .invoice-table tbody td:last-child {
+    text-align: right;
+    font-weight: 600;
+  }
+
+  .invoice-table tbody tr:hover {
+    background: #f8f7ff;
+  }
+
+  .invoice-table tbody tr:nth-child(even) {
+    background: #fafbfc;
+  }
+
+  .invoice-table tbody tr:nth-child(even):hover {
+    background: #f8f7ff;
+  }
+
+  /* Totals */
+  .invoice-totals {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 32px;
+  }
+
+  .totals-box {
+    width: 280px;
+  }
+
+  .totals-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .totals-row.total {
+    font-size: 18px;
+    font-weight: 800;
+    border-bottom: 3px solid var(--primary);
+    padding: 12px 0;
+    color: var(--primary);
+  }
+
+  .totals-row .label {
+    color: var(--text-light);
+  }
+
+  /* Signature Area */
+  .signature-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .signature-box {
+    text-align: center;
+  }
+
+  .signature-box label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-light);
+    font-weight: 600;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .signature-canvas-wrapper {
+    border: 2px dashed var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    background: #fafbfc;
+    position: relative;
+    min-height: 100px;
+  }
+
+  .signature-canvas-wrapper canvas {
+    width: 100%;
+    height: 80px;
+    cursor: crosshair;
+    display: block;
+  }
+
+  .signature-canvas-wrapper .clear-sig {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 9px;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .signature-canvas-wrapper:hover .clear-sig {
+    opacity: 1;
+  }
+
+  .signature-box .sig-name {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+
+  .signature-box .sig-date {
+    font-size: 11px;
+    color: var(--text-light);
+  }
+
+  /* Notes */
+  .invoice-notes {
+    margin-top: 32px;
+    padding: 16px;
+    background: #fffbeb;
+    border-radius: 10px;
+    border-left: 4px solid var(--warning);
+  }
+
+  .invoice-notes h4 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--warning);
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  .invoice-notes p {
+    font-size: 12px;
+    color: var(--text-light);
+  }
+
+  /* Footer of invoice */
+  .invoice-footer {
+    margin-top: 32px;
+    text-align: center;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-light);
+  }
+
+  /* Customization Panel */
+  .template-styles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .template-option {
+    padding: 10px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .template-option:hover {
+    border-color: var(--primary-light);
+  }
+
+  .template-option.active {
+    border-color: var(--primary);
+    background: #f0f0ff;
+  }
+
+  .template-option .tmpl-preview {
+    height: 40px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+
+  /* PDF Preview Toolbar */
+  .preview-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    width: 100%;
+    max-width: 800px;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: white;
+    padding: 6px 12px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+  }
+
+  .zoom-controls button {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .zoom-controls button:hover {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+
+  .zoom-controls span {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: center;
+  }
+
+  /* Add custom service modal */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .modal h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* Notification */
+  .notification {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 14px 24px;
+    background: var(--text);
+    color: white;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 3000;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s ease;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .notification.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .notification.success {
+    background: var(--success);
+  }
+
+  /* Scrollbar */
+  .sidebar::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  .sidebar::-webkit-scrollbar-thumb:hover {
+    background: var(--text-light);
+  }
+
+  /* Print styles */
+  @media print {
+    .app-header, .sidebar, .preview-toolbar {
+      display: none !important;
+    }
+    .main-container {
+      display: block;
+    }
+    .preview-area {
+      padding: 0;
+      background: white;
+    }
+    .invoice-paper {
+      box-shadow: none;
+      max-width: 100%;
+    }
+  }
+
+  @media (max-width: 1024px) {
+    .main-container {
+      flex-direction: column;
+    }
+    .sidebar {
+      width: 100%;
+      min-width: auto;
+      max-height: none;
+      position: static;
+    }
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+    .bundle-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sidebar-section {
+    animation: fadeIn 0.4s ease forwards;
+  }
+
+  .sidebar-section:nth-child(2) { animation-delay: 0.05s; }
+  .sidebar-section:nth-child(3) { animation-delay: 0.1s; }
+  .sidebar-section:nth-child(4) { animation-delay: 0.15s; }
+  .sidebar-section:nth-child(5) { animation-delay: 0.2s; }
+  .sidebar-section:nth-child(6) { animation-delay: 0.25s; }
+
+  .editable {
+    outline: none;
+    min-width: 20px;
+    display: inline-block;
+  }
+
+  .editable:focus {
+    background: #f0f0ff;
+    border-radius: 4px;
+    padding: 2px 4px;
+    margin: -2px -4px;
+  }
+
+  .remove-service {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .service-item:hover .remove-service {
+    opacity: 1;
+  }
+
+  .tax-options {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .tax-options input {
+    width: 70px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="app-header">
+  <div class="app-logo">
+    <div class="app-logo-icon">📄</div>
+    <div>
+      <h1>InvoiceGen Pro</h1>
+      <span>Professional Invoice Generator</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-outline-white" onclick="resetInvoice()">🔄 Reset</button>
+    <button class="btn btn-white" onclick="printInvoice()">🖨️ Print</button>
+    <button class="btn btn-white" onclick="downloadPDF()">📥 Download PDF</button>
+  </div>
+</header>
+
+<!-- Main Content -->
+<div class="main-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <!-- Company Info -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">🏢 Company Info</div>
+      <div class="logo-upload">
+        <div class="logo-preview" id="logoPreview" onclick="document.getElementById('logoInput').click()">
+          <div class="logo-placeholder">
+            <span>📁</span>
+            Upload Logo
+          </div>
+        </div>
+        <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoUpload(this)">
+        <div style="flex:1">
+          <div class="form-group" style="margin-bottom:8px">
+            <label>Company Name</label>
+            <input type="text" id="companyName" value="Acme Digital Solutions" oninput="updatePreview()">
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label>Tagline</label>
+            <input type="text" id="companyTagline" value="Innovating Your Digital Future" oninput="updatePreview()">
+          </div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label>Company Address</label>
+        <textarea id="companyAddress" rows="2" oninput="updatePreview()">123 Business Avenue, Suite 456
+New York, NY 10001, United States</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="companyEmail" value="hello@acmedigital.com" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="companyPhone" value="+1 (555) 123-4567" oninput="updatePreview()">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Website</label>
+        <input type="text" id="companyWebsite" value="www.acmedigital.com" oninput="updatePreview()">
+      </div>
+    </div>
+
+    <!-- Invoice Theme -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">🎨 Theme Color</div>
+      <div class="color-options">
+        <div class="color-swatch active" style="background:#4f46e5" onclick="setTheme('#4f46e5','#3730a3',this)"></div>
+        <div class="color-swatch" style="background:#0891b2" onclick="setTheme('#0891b2','#155e75',this)"></div>
+        <div class="color-swatch" style="background:#059669" onclick="setTheme('#059669','#065f46',this)"></div>
+        <div class="color-swatch" style="background:#d97706" onclick="setTheme('#d97706','#92400e',this)"></div>
+        <div class="color-swatch" style="background:#dc2626" onclick="setTheme('#dc2626','#991b1b',this)"></div>
+        <div class="color-swatch" style="background:#7c3aed" onclick="setTheme('#7c3aed','#5b21b6',this)"></div>
+        <div class="color-swatch" style="background:#0f172a" onclick="setTheme('#0f172a','#020617',this)"></div>
+        <div class="color-swatch" style="background:#be185d" onclick="setTheme('#be185d','#831843',this)"></div>
+      </div>
+    </div>
+
+    <!-- Client Info -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">👤 Client Details</div>
+      <div class="form-group">
+        <label>Client Name</label>
+        <input type="text" id="clientName" value="John Smith" oninput="updatePreview()">
+      </div>
+      <div class="form-group">
+        <label>Client Company</label>
+        <input type="text" id="clientCompany" value="TechCorp Industries" oninput="updatePreview()">
+      </div>
+      <div class="form-group">
+        <label>Client Address</label>
+        <textarea id="clientAddress" rows="2" oninput="updatePreview()">456 Innovation Drive
+San Francisco, CA 94102</textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Client Email</label>
+          <input type="email" id="clientEmail" value="john@techcorp.com" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Client Phone</label>
+          <input type="tel" id="clientPhone" value="+1 (555) 987-6543" oninput="updatePreview()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Invoice Details -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">📋 Invoice Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Invoice Number</label>
+          <input type="text" id="invoiceNumber" value="INV-2024-001" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Invoice Date</label>
+          <input type="date" id="invoiceDate" oninput="updatePreview()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Due Date</label>
+          <input type="date" id="dueDate" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Currency</label>
+          <select id="currency" onchange="updatePreview()">
+            <option value="$">USD ($)</option>
+            <option value="€">EUR (€)</option>
+            <option value="£">GBP (£)</option>
+            <option value="₹">INR (₹)</option>
+            <option value="¥">JPY (¥)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Tax Rate (%)</label>
+        <input type="number" id="taxRate" value="10" min="0" max="100" oninput="updatePreview()">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="invoiceNotes" rows="2" oninput="updatePreview()">Thank you for your business! Payment is due within 30 days.</textarea>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">✅ Services</div>
+      <div class="services-grid" id="servicesGrid">
+        <!-- Services populated by JS -->
+      </div>
+      <div class="add-service-row">
+        <input type="text" id="newServiceName" placeholder="Service name">
+        <input type="number" id="newServicePrice" placeholder="Price" style="width:80px">
+        <button class="btn btn-primary btn-sm" onclick="addCustomService()">+ Add</button>
+      </div>
+    </div>
+
+    <!-- Package Bundles -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">📦 Package Bundles</div>
+      <div class="bundle-grid" id="bundleGrid">
+        <!-- Bundles populated by JS -->
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label>Custom Bundle</label>
+        <div class="add-service-row">
+          <input type="text" id="newBundleName" placeholder="Bundle name">
+          <input type="number" id="newBundlePrice" placeholder="Price" style="width:80px">
+          <button class="btn btn-accent btn-sm" onclick="addCustomBundle()">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signatories -->
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">✍️ Signatories</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Signer Name (Company)</label>
+          <input type="text" id="signerName1" value="Jane Doe" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Signer Title</label>
+          <input type="text" id="signerTitle1" value="CEO" oninput="updatePreview()">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Signer Name (Client)</label>
+          <input type="text" id="signerName2" value="John Smith" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Signer Title</label>
+          <input type="text" id="signerTitle2" value="Director" oninput="updatePreview()">
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Preview -->
+  <main class="preview-area">
+
+    <div class="preview-toolbar">
+      <div class="zoom-controls">
+        <button onclick="adjustZoom(-10)">−</button>
+        <span id="zoomLevel">100%</span>
+        <button onclick="adjustZoom(10)">+</button>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="downloadPDF()">📥 Export PDF</button>
+        <button class="btn btn-success" onclick="printInvoice()">🖨️ Print</button>
+      </div>
+    </div>
+
+    <div class="invoice-paper" id="invoicePaper">
+
+      <!-- Invoice Header -->
+      <div class="invoice-header">
+        <div class="invoice-company">
+          <div class="invoice-logo" id="invoiceLogo">📄</div>
+          <div class="invoice-company-info">
+            <h2 id="prevCompanyName">Acme Digital Solutions</h2>
+            <p id="prevCompanyTagline">Innovating Your Digital Future</p>
+            <p id="prevCompanyAddress" style="margin-top:4px">123 Business Avenue, Suite 456<br>New York, NY 10001, United States</p>
+          </div>
+        </div>
+        <div class="invoice-title">
+          <h1>INVOICE</h1>
+          <p id="prevInvoiceNumber">INV-2024-001</p>
+        </div>
+      </div>
+
+      <!-- Meta -->
+      <div class="invoice-meta">
+        <div class="invoice-meta-box">
+          <h4>Bill To</h4>
+          <p class="client-name" id="prevClientName">John Smith</p>
+          <p id="prevClientCompany">TechCorp Industries</p>
+          <p id="prevClientAddress">456 Innovation Drive<br>San Francisco, CA 94102</p>
+          <p id="prevClientEmail" style="margin-top:4px">john@techcorp.com</p>
+        </div>
+        <div class="invoice-meta-box" style="text-align:right">
+          <h4>Invoice Info</h4>
+          <p>
+            <strong>Date:</strong> <span id="prevInvoiceDate"></span><br>
+            <strong>Due Date:</strong> <span id="prevDueDate"></span><br>
+            <strong>Status:</strong> <span style="color:var(--warning);font-weight:600">Pending</span>
+          </p>
+          <p id="prevCompanyContact" style="margin-top:8px">hello@acmedigital.com<br>+1 (555) 123-4567</p>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <table class="invoice-table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th>Service / Description</th>
+            <th style="width:100px;text-align:center">Qty</th>
+            <th style="width:120px;text-align:right">Price</th>
+            <th style="width:120px;text-align:right">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="invoiceTableBody">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+
+      <!-- Totals -->
+      <div class="invoice-totals">
+        <div class="totals-box">
+          <div class="totals-row">
+            <span class="label">Subtotal</span>
+            <span id="prevSubtotal">$0.00</span>
+          </div>
+          <div class="totals-row">
+            <span class="label">Tax (<span id="prevTaxRate">10</span>%)</span>
+            <span id="prevTaxAmount">$0.00</span>
+          </div>
+          <div class="totals-row">
+            <span class="label">Discount</span>
+            <span>-$0.00</span>
+          </div>
+          <div class="totals-row total">
+            <span>Total</span>
+            <span id="prevTotal">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signature Area -->
+      <div class="signature-area">
+        <div class="signature-box">
+          <label>Company Signature</label>
+          <div class="signature-canvas-wrapper">
+            <canvas id="signatureCanvas1" width="300" height="80"></canvas>
+            <button class="clear-sig" onclick="clearSignature(1)">✕ Clear</button>
+          </div>
+          <p class="sig-name" id="prevSigner1">Jane Doe</p>
+          <p class="sig-date" id="prevSigner1Title">CEO</p>
+        </div>
+        <div class="signature-box">
+          <label>Client Signature</label>
+          <div class="signature-canvas-wrapper">
+            <canvas id="signatureCanvas2" width="300" height="80"></canvas>
+            <button class="clear-sig" onclick="clearSignature(2)">✕ Clear</button>
+          </div>
+          <p class="sig-name" id="prevSigner2">John Smith</p>
+          <p class="sig-date" id="prevSigner2Title">Director</p>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="invoice-notes">
+        <h4>📝 Notes</h4>
+        <p id="prevNotes">Thank you for your business! Payment is due within 30 days.</p>
+      </div>
+
+      <!-- Footer -->
+      <div class="invoice-footer">
+        <p id="prevFooter">Acme Digital Solutions • www.acmedigital.com • hello@acmedigital.com</p>
+        <p style="margin-top:4px;font-size:10px">This invoice was generated using InvoiceGen Pro</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Notification -->
+<div class="notification" id="notification"></div>
+
+<script>
+// ==================== DATA ====================
+let services = [
+  { id: 1, name: 'Web Design', desc: 'Custom responsive website design', price: 1500, checked: true },
+  { id: 2, name: 'Web Development', desc: 'Full-stack development & deployment', price: 3000, checked: true },
+  { id: 3, name: 'Mobile App', desc: 'iOS & Android native application', price: 5000, checked: false },
+  { id: 4, name: 'UI/UX Design', desc: 'User interface & experience design', price: 1200, checked: false },
+  { id: 5, name: 'SEO Optimization', desc: 'Search engine optimization & marketing', price: 800, checked: false },
+  { id: 6, name: 'Content Writing', desc: 'Blog posts, copy & technical writing', price: 500, checked: false },
+  { id: 7, name: 'Brand Identity', desc: 'Logo design & brand guidelines', price: 1000, checked: false },
+  { id: 8, name: 'E-Commerce Setup', desc: 'Online store with payment integration', price: 2500, checked: false },
+  { id: 9, name: 'Cloud Hosting', desc: 'Cloud infrastructure & hosting setup', price: 600, checked: false },
+  { id: 10, name: 'Maintenance', desc: 'Ongoing support & maintenance (monthly)', price: 400, checked: false },
+];
+
+let bundles = [
+  { id: 1, name: 'Starter', emoji: '🚀', desc: 'Perfect for small projects', price: 2000, popular: false, services: [1, 4] },
+  { id: 2, name: 'Business', emoji: '💼', desc: 'Complete business package', price: 5500, popular: true, services: [1, 2, 4, 7] },
+  { id: 3, name: 'Enterprise', emoji: '🏢', desc: 'Full-scale digital solution', price: 12000, popular: false, services: [1, 2, 3, 4, 7, 8] },
+  { id: 4, name: 'Custom', emoji: '🎯', desc: 'Build your own package', price: 0, popular: false, services: [] },
+];
+
+let selectedBundle = null;
+let nextServiceId = 11;
+let nextBundleId = 5;
+let currentZoom = 100;
+
+// ==================== INITIALIZATION ====================
+function init() {
+  const today = new Date();
+  const due = new Date(today);
+  due.setDate(due.getDate() + 30);
+
+  document.getElementById('invoiceDate').value = formatDateInput(today);
+  document.getElementById('dueDate').value = formatDateInput(due);
+
+  renderServices();
+  renderBundles();
+  initSignatureCanvas(1);
+  initSignatureCanvas(2);
+  updatePreview();
+}
+
+function formatDateInput(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function formatDateDisplay(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+// ==================== RENDER SERVICES ====================
+function renderServices() {
+  const grid = document.getElementById('servicesGrid');
+  grid.innerHTML = services.map(s => `
+    <div class="service-item ${s.checked ? 'checked' : ''}" onclick="toggleService(${s.id})" data-id="${s.id}">
+      <div class="service-checkbox">✓</div>
+      <div class="service-info">
+        <div class="service-name">${s.name}</div>
+        <div class="service-desc">${s.desc || ''}</div>
+      </div>
+      <div class="service-price">$${s.price.toLocaleString()}</div>
+      <button class="remove-service" onclick="event.stopPropagation();removeService(${s.id})" title="Remove">✕</button>
+    </div>
+  `).join('');
+}
+
+function toggleService(id) {
+  const service = services.find(s => s.id === id);
+  if (service) {
+    service.checked = !service.checked;
+    selectedBundle = null;
+    renderServices();
+    renderBundles();
+    updatePreview();
+  }
+}
+
+function removeService(id) {
+  services = services.filter(s => s.id !== id);
+  renderServices();
+  renderBundles();
+  updatePreview();
+  showNotification('Service removed', 'success');
+}
+
+function addCustomService() {
+  const nameInput = document.getElementById('newServiceName');
+  const priceInput = document.getElementById('newServicePrice');
+  const name = nameInput.value.trim();
+  const price = parseFloat(priceInput.value) || 0;
+
+  if (!name) {
+    showNotification('Please enter a service name');
+    return;
+  }
+
+  services.push({
+    id: nextServiceId++,
+    name: name,
+    desc: 'Custom service',
+    price: price,
+    checked: false
+  });
+
+  nameInput.value = '';
+  priceInput.value = '';
+  renderServices();
+  showNotification(`"${name}" added!`, 'success');
+}
+
+// ==================== RENDER BUNDLES ====================
+function renderBundles() {
+  const grid = document.getElementById('bundleGrid');
+  grid.innerHTML = bundles.map(b => {
+    const serviceNames = b.services.map(sid => {
+      const s = services.find(sv => sv.id === sid);
+      return s ? s.name : null;
+    }).filter(Boolean);
+
+    return `
+      <div class="bundle-card ${b.popular ? 'popular' : ''} ${selectedBundle === b.id ? 'selected' : ''}" onclick="selectBundle(${b.id})">
+        <div class="bundle-emoji">${b.emoji}</div>
+        <div class="bundle-name">${b.name}</div>
+        <div class="bundle-desc">${b.desc}</div>
+        <div class="bundle-price">${b.price > 0 ? '$' + b.price.toLocaleString() : 'Custom'} ${b.price > 0 ? '<small>total</small>' : ''}</div>
+        ${serviceNames.length > 0 ? `<div class="bundle-features">${serviceNames.map(n => `<div>✓ ${n}</div>`).join('')}</div>` : '<div class="bundle-features"><div>Select services manually</div></div>'}
+      </div>
+    `;
+  }).join('');
+}
+
+function selectBundle(id) {
+  const bundle = bundles.find(b => b.id === id);
+  if (!bundle) return;
+
+  if (id === 4) {
+    // Custom bundle - just deselect all and let user pick
+    selectedBundle = null;
+    services.forEach(s => s.checked = false);
+  } else {
+    selectedBundle = id;
+    services.forEach(s => {
+      s.checked = bundle.services.includes(s.id);
+    });
+  }
+
+  renderServices();
+  renderBundles();
+  updatePreview();
+}
+
+function addCustomBundle() {
+  const nameInput = document.getElementById('newBundleName');
+  const priceInput = document.getElementById('newBundlePrice');
+  const name = nameInput.value.trim();
+  const price = parseFloat(priceInput.value) || 0;
+
+  if (!name) {
+    showNotification('Please enter a bundle name');
+    return;
+  }
+
+  const emojis = ['🎁', '⭐', '💎', '🔥', '🌟', '🏆'];
+  bundles.push({
+    id: nextBundleId++,
+    name: name,
+    emoji: emojis[Math.floor(Math.random() * emojis.length)],
+    desc: 'Custom package',
+    price: price,
+    popular: false,
+    services: services.filter(s => s.checked).map(s => s.id)
+  });
+
+  nameInput.value = '';
+  priceInput.value = '';
+  renderBundles();
+  showNotification(`Bundle "${name}" added!`, 'success');
+}
+
+// ==================== LOGO UPLOAD ====================
+function handleLogoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const preview = document.getElementById('logoPreview');
+    preview.innerHTML = `<img src="${e.target.result}" alt="Logo">`;
+    updatePreview();
+    showNotification('Logo uploaded!', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ==================== THEME ====================
+function setTheme(primary, dark, el) {
+  document.documentElement.style.setProperty('--primary', primary);
+  document.documentElement.style.setProperty('--primary-dark', dark);
+
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  updatePreview();
+}
+
+// ==================== UPDATE PREVIEW ====================
+function updatePreview() {
+  const cur = document.getElementById('currency').value;
+
+  // Company info
+  document.getElementById('prevCompanyName').textContent = document.getElementById('companyName').value;
+  document.getElementById('prevCompanyTagline').textContent = document.getElementById('companyTagline').value;
+  document.getElementById('prevCompanyAddress').innerHTML = document.getElementById('companyAddress').value.replace(/\n/g, '<br>');
+  document.getElementById('prevCompanyContact').innerHTML =
+    document.getElementById('companyEmail').value + '<br>' + document.getElementById('companyPhone').value;
+
+  // Logo
+  const logoImg = document.querySelector('#logoPreview img');
+  const invoiceLogo = document.getElementById('invoiceLogo');
+  if (logoImg) {
+    invoiceLogo.innerHTML = `<img src="${logoImg.src}" alt="Logo">`;
+  } else {
+    const initials = document.getElementById('companyName').value.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+    invoiceLogo.textContent = initials || '📄';
+  }
+
+  // Invoice info
+  document.getElementById('prevInvoiceNumber').textContent = document.getElementById('invoiceNumber').value;
+  document.getElementById('prevInvoiceDate').textContent = formatDateDisplay(document.getElementById('invoiceDate').value);
+  document.getElementById('prevDueDate').textContent = formatDateDisplay(document.getElementById('dueDate').value);
+
+  // Client info
+  document.getElementById('prevClientName').textContent = document.getElementById('clientName').value;
+  document.getElementById('prevClientCompany').textContent = document.getElementById('clientCompany').value;
+  document.getElementById('prevClientAddress').innerHTML = document.getElementById('clientAddress').value.replace(/\n/g, '<br>');
+  document.getElementById('prevClientEmail').textContent = document.getElementById('clientEmail').value;
+
+  // Signatories
+  document.getElementById('prevSigner1').textContent = document.getElementById('signerName1').value;
+  document.getElementById('prevSigner1Title').textContent = document.getElementById('signerTitle1').value;
+  document.getElementById('prevSigner2').textContent = document.getElementById('signerName2').value;
+  document.getElementById('prevSigner2Title').textContent = document.getElementById('signerTitle2').value;
+
+  // Notes
+  document.getElementById('prevNotes').textContent = document.getElementById('invoiceNotes').value;
+
+  // Footer
+  document.getElementById('prevFooter').textContent =
+    document.getElementById('companyName').value + ' • ' +
+    document.getElementById('companyWebsite').value + ' • ' +
+    document.getElementById('companyEmail').value;
+
+  // Table
+  updateTable(cur);
+}
+
+function updateTable(cur) {
+  const tbody = document.getElementById('invoiceTableBody');
+  const checked = services.filter(s => s.checked);
+  let subtotal = 0;
+
+  if (checked.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center;color:var(--text-light);padding:32px">
+          Select services from the sidebar to generate your invoice
+        </td>
+      </tr>
+    `;
+  } else {
+    tbody.innerHTML = checked.map((s, i) => {
+      subtotal += s.price;
+      return `
+        <tr>
+          <td>${i + 1}</td>
+          <td>
+            <strong>${s.name}</strong><br>
+            <small style="color:var(--text-light)">${s.desc || ''}</small>
+          </td>
+          <td style="text-align:center">1</td>
+          <td style="text-align:right">${cur}${s.price.toLocaleString()}</td>
+          <td style="text-align:right">${cur}${s.price.toLocaleString()}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+  const taxAmount = subtotal * (taxRate / 100);
+  const total = subtotal + taxAmount;
+
+  document.getElementById('prevSubtotal').textContent = cur + subtotal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('prevTaxRate').textContent = taxRate;
+  document.getElementById('prevTaxAmount').textContent = cur + taxAmount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('prevTotal').textContent = cur + total.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+// ==================== SIGNATURE CANVAS ====================
+const signatureStates = {};
+
+function initSignatureCanvas(id) {
+  const canvas = document.getElementById(`signatureCanvas${id}`);
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = canvas.offsetWidth * 2 || 600;
+  canvas.height = 160;
+  ctx.scale(1, 1);
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  let drawing = false;
+  let hasSignature = false;
+
+  signatureStates[id] = { canvas, ctx, drawing: false, hasDrawn: false };
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function startDraw(e) {
+    e.preventDefault();
+    drawing = true;
+    hasSignature = true;
+    const pos = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+  }
+
+  function draw(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+  }
+
+  function stopDraw() {
+    drawing = false;
+  }
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', draw);
+  canvas.addEventListener('mouseup', stopDraw);
+  canvas.addEventListener('mouseleave', stopDraw);
+
+  canvas.addEventListener('touchstart', startDraw, { passive: false });
+  canvas.addEventListener('touchmove', draw, { passive: false });
+  canvas.addEventListener('touchend', stopDraw);
+}
+
+function clearSignature(id) {
+  const canvas = document.getElementById(`signatureCanvas${id}`);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  showNotification('Signature cleared');
+}
+
+// ==================== ZOOM ====================
+function adjustZoom(delta) {
+  currentZoom = Math.min(150, Math.max(50, currentZoom + delta));
+  document.getElementById('zoomLevel').textContent = currentZoom + '%';
+  document.getElementById('invoicePaper').style.transform = `scale(${currentZoom / 100})`;
+  document.getElementById('invoicePaper').style.transformOrigin = 'top center';
+}
+
+// ==================== ACTIONS ====================
+function printInvoice() {
+  window.print();
+  showNotification('Opening print dialog...', 'success');
+}
+
+function downloadPDF() {
+  showNotification('Preparing PDF... Use your browser\'s Print → Save as PDF', 'success');
+  setTimeout(() => window.print(), 500);
+}
+
+function resetInvoice() {
+  if (confirm('Reset all invoice data? This cannot be undone.')) {
+    location.reload();
+  }
+}
+
+function showNotification(message, type = '') {
+  const el = document.getElementById('notification');
+  el.textContent = message;
+  el.className = 'notification show ' + type;
+  setTimeout(() => {
+    el.className = 'notification';
+  }, 3000);
+}
+
+// ==================== INIT ====================
+window.addEventListener('load', init);
+
+window.addEventListener('resize', () => {
+  // Re-init canvases on resize for proper scaling
+  initSignatureCanvas(1);
+  initSignatureCanvas(2);
+});
+</script>
+</body>
+</html>
